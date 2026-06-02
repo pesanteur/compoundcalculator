@@ -1,0 +1,1431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Compound Calculator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%232563eb'/><path d='M10 50 Q 30 50 32 30 T 54 14' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/><circle cx='54' cy='14' r='4' fill='white'/></svg>" />
+<link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%232563eb'/><path d='M28 140 Q 84 140 90 84 T 152 38' stroke='white' stroke-width='14' fill='none' stroke-linecap='round'/><circle cx='152' cy='38' r='11' fill='white'/></svg>" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Compound" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#2563eb" />
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
+    --text: #18181b;
+    --muted: #71717a;
+    --border: #e4e4e7;
+    --accent: #2563eb;
+    --pos: #16a34a;
+    --neg: #dc2626;
+    --a: #2563eb;
+    --b: #ea580c;
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  h1 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: var(--radius);
+  }
+  nav.tabs button {
+    border: 0;
+    background: transparent;
+    padding: 6px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  nav.tabs button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  main {
+    padding: 24px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .panel h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin: 0 0 14px 0;
+    font-weight: 600;
+  }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 14px;
+    background: var(--surface);
+    font-family: var(--mono);
+    color: var(--text);
+  }
+  .field input:focus, .field select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+    border-color: transparent;
+  }
+  .field select { font-family: inherit; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .results { display: flex; flex-direction: column; gap: 18px; }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .card .lbl {
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .card .val {
+    font-size: 22px;
+    font-weight: 600;
+    margin-top: 4px;
+    font-family: var(--mono);
+    letter-spacing: -0.01em;
+  }
+  .card .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+  .card .val.pos { color: var(--pos); }
+  .card .val.neg { color: var(--neg); }
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .chart-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .toggle {
+    display: inline-flex;
+    background: var(--surface-2);
+    border-radius: 7px;
+    padding: 2px;
+  }
+  .toggle button {
+    border: 0;
+    background: transparent;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .toggle button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .legend {
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .legend .sw {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  svg.chart {
+    width: 100%;
+    height: 320px;
+    display: block;
+  }
+  .chart-grid line { stroke: var(--border); stroke-width: 1; }
+  .chart-axis text { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+  .chart-line { fill: none; stroke-width: 2; }
+  .chart-area { opacity: 0.08; }
+  .chart-hover line { stroke: var(--muted); stroke-dasharray: 3 3; stroke-width: 1; }
+  .chart-hover circle { stroke-width: 2; fill: var(--surface); }
+  .chart-tooltip {
+    position: absolute;
+    background: var(--text);
+    color: var(--surface);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    pointer-events: none;
+    transform: translate(-50%, -110%);
+    white-space: nowrap;
+    font-family: var(--mono);
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+  .chart-tooltip.show { opacity: 1; }
+  .chart-tooltip .ttl { font-weight: 600; margin-bottom: 2px; font-family: inherit; }
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .table-head {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .table-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .table-scroll { max-height: 360px; overflow-y: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  thead th {
+    text-align: right;
+    padding: 8px 14px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: var(--surface-2);
+    position: sticky;
+    top: 0;
+    border-bottom: 1px solid var(--border);
+    font-family: -apple-system, sans-serif;
+  }
+  thead th:first-child { text-align: left; }
+  tbody td {
+    padding: 7px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody td:first-child { text-align: left; color: var(--muted); }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--surface-2); }
+  .warn {
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 7px;
+    font-size: 13px;
+    margin-bottom: 12px;
+  }
+  .warn.err { background: #fee2e2; border-color: #fecaca; color: #991b1b; }
+  .scenario-pick {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    border-radius: 7px;
+    padding: 3px;
+    margin-bottom: 14px;
+  }
+  .scenario-pick button {
+    flex: 1;
+    border: 0;
+    background: transparent;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .scenario-pick button.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+  .scenario-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: white;
+    display: inline-block;
+    margin-bottom: 8px;
+  }
+  .scenario-label.a { background: var(--a); }
+  .scenario-label.b { background: var(--b); }
+  .footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Compound Calculator</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="investment" class="active">Investment</button>
+    <button data-tab="debt">Debt</button>
+    <button data-tab="compare">Compare</button>
+  </nav>
+</header>
+
+<main>
+
+  <!-- INVESTMENT VIEW -->
+  <section class="view active" id="view-investment">
+    <div class="layout">
+      <div class="panel">
+        <h2>Inputs</h2>
+        <div class="field">
+          <label>Starting balance</label>
+          <input type="number" id="inv-principal" value="10000" min="0" step="100" />
+        </div>
+        <div class="field">
+          <label>Monthly contribution</label>
+          <input type="number" id="inv-contribution" value="500" min="0" step="50" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Annual rate %</label>
+            <input type="number" id="inv-rate" value="7" min="0" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Years</label>
+            <input type="number" id="inv-years" value="30" min="1" max="100" step="1" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Compounding</label>
+            <select id="inv-freq">
+              <option value="1">Annually</option>
+              <option value="4">Quarterly</option>
+              <option value="12" selected>Monthly</option>
+              <option value="365">Daily</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Inflation %</label>
+            <input type="number" id="inv-inflation" value="2.5" min="0" step="0.1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="cards" id="inv-cards"></div>
+        <div class="chart-wrap">
+          <div class="chart-head">
+            <h3>Balance over time</h3>
+            <div class="toggle" data-toggle="inv-view">
+              <button data-val="nominal" class="active">Nominal</button>
+              <button data-val="real">Real</button>
+            </div>
+          </div>
+          <div style="position: relative;">
+            <svg class="chart" id="inv-chart" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="inv-tooltip"></div>
+          </div>
+          <div class="legend">
+            <span><span class="sw" style="background: var(--accent)"></span>Balance</span>
+            <span><span class="sw" style="background: var(--muted); opacity: 0.5"></span>Contributions</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><h3>Year-by-year</h3></div>
+          <div class="table-scroll">
+            <table id="inv-table">
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th>Balance</th>
+                  <th>Contributed</th>
+                  <th>Interest</th>
+                  <th>Real (inflation-adj.)</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEBT VIEW -->
+  <section class="view" id="view-debt">
+    <div class="layout">
+      <div class="panel">
+        <h2>Inputs</h2>
+        <div class="field">
+          <label>Starting balance</label>
+          <input type="number" id="debt-principal" value="25000" min="0" step="100" />
+        </div>
+        <div class="field">
+          <label>Monthly payment</label>
+          <input type="number" id="debt-payment" value="500" min="0" step="25" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>APR %</label>
+            <input type="number" id="debt-apr" value="6.5" min="0" step="0.1" />
+          </div>
+          <div class="field">
+            <label>Max years</label>
+            <input type="number" id="debt-maxyears" value="30" min="1" max="100" step="1" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Compounding</label>
+            <select id="debt-freq">
+              <option value="1">Annually</option>
+              <option value="4">Quarterly</option>
+              <option value="12" selected>Monthly</option>
+              <option value="365">Daily</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Inflation %</label>
+            <input type="number" id="debt-inflation" value="2.5" min="0" step="0.1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div id="debt-warn"></div>
+        <div class="cards" id="debt-cards"></div>
+        <div class="chart-wrap">
+          <div class="chart-head">
+            <h3>Balance over time</h3>
+            <div class="toggle" data-toggle="debt-view">
+              <button data-val="nominal" class="active">Nominal</button>
+              <button data-val="real">Real</button>
+            </div>
+          </div>
+          <div style="position: relative;">
+            <svg class="chart" id="debt-chart" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="debt-tooltip"></div>
+          </div>
+          <div class="legend">
+            <span><span class="sw" style="background: var(--neg)"></span>Remaining balance</span>
+            <span><span class="sw" style="background: var(--muted); opacity: 0.5"></span>Cumulative interest</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <div class="table-head"><h3>Year-by-year</h3></div>
+          <div class="table-scroll">
+            <table id="debt-table">
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th>Balance</th>
+                  <th>Paid</th>
+                  <th>Interest</th>
+                  <th>Real balance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARE VIEW -->
+  <section class="view" id="view-compare">
+    <div class="layout">
+      <div>
+        <div class="compare-grid">
+          <div class="panel">
+            <span class="scenario-label a">Scenario A</span>
+            <div class="scenario-pick" data-pick="a">
+              <button data-val="investment" class="active">Invest</button>
+              <button data-val="debt">Debt</button>
+            </div>
+            <div id="cmp-a-inputs"></div>
+          </div>
+          <div class="panel">
+            <span class="scenario-label b">Scenario B</span>
+            <div class="scenario-pick" data-pick="b">
+              <button data-val="investment" class="active">Invest</button>
+              <button data-val="debt">Debt</button>
+            </div>
+            <div id="cmp-b-inputs"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="compare-grid">
+          <div class="cards" id="cmp-a-cards"></div>
+          <div class="cards" id="cmp-b-cards"></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-head">
+            <h3>Side-by-side</h3>
+            <div class="toggle" data-toggle="cmp-view">
+              <button data-val="nominal" class="active">Nominal</button>
+              <button data-val="real">Real</button>
+            </div>
+          </div>
+          <div style="position: relative;">
+            <svg class="chart" id="cmp-chart" preserveAspectRatio="none"></svg>
+            <div class="chart-tooltip" id="cmp-tooltip"></div>
+          </div>
+          <div class="legend">
+            <span><span class="sw" style="background: var(--a)"></span>Scenario A</span>
+            <span><span class="sw" style="background: var(--b)"></span>Scenario B</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="footer">All calculations run locally · State saved in URL · Open this file from anywhere</div>
+
+<script>
+// ---------- Formatting ----------
+const fmt = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const fmtPrec = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
+const $ = (id) => document.getElementById(id);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+// ---------- Core simulation ----------
+function simulateInvestment({ principal, contribution, rate, years, freq, inflation }) {
+  const n = freq;
+  const totalPeriods = Math.round(years * n);
+  const perPeriodRate = rate / 100 / n;
+  const perPeriodContrib = (contribution * 12) / n;
+  const perPeriodInflation = Math.pow(1 + inflation / 100, 1 / n) - 1;
+
+  const rows = [{ year: 0, balance: principal, contributed: 0, interest: 0, real: principal }];
+  let balance = principal;
+  let totalContributed = 0;
+  let totalInterest = 0;
+  let realDeflator = 1;
+
+  for (let i = 1; i <= totalPeriods; i++) {
+    const interest = balance * perPeriodRate;
+    balance = balance + interest + perPeriodContrib;
+    totalInterest += interest;
+    totalContributed += perPeriodContrib;
+    realDeflator *= 1 + perPeriodInflation;
+
+    if (i % n === 0) {
+      const year = i / n;
+      rows.push({
+        year,
+        balance,
+        contributed: totalContributed,
+        interest: totalInterest,
+        real: balance / realDeflator,
+      });
+    }
+  }
+  return rows;
+}
+
+function simulateDebt({ principal, payment, apr, freq, inflation, maxYears }) {
+  const n = freq;
+  const perPeriodRate = apr / 100 / n;
+  const perPeriodPayment = (payment * 12) / n;
+  const perPeriodInflation = Math.pow(1 + inflation / 100, 1 / n) - 1;
+  const maxPeriods = Math.round(maxYears * n);
+
+  // Sanity: does first-period payment cover first-period interest?
+  const firstInterest = principal * perPeriodRate;
+  const neverPaysOff = perPeriodPayment <= firstInterest;
+
+  // Emit a snapshot every compounding period so the chart/table can be
+  // sampled at the right granularity (years/months/days) based on duration.
+  const points = [{ years: 0, balance: principal, paid: 0, interest: 0, real: principal }];
+  let balance = principal;
+  let totalPaid = 0;
+  let totalInterest = 0;
+  let realDeflator = 1;
+  let paidOffPeriod = null;
+
+  for (let i = 1; i <= maxPeriods; i++) {
+    const interest = balance * perPeriodRate;
+    balance += interest;
+    totalInterest += interest;
+    const actualPayment = Math.min(perPeriodPayment, balance);
+    balance -= actualPayment;
+    totalPaid += actualPayment;
+    realDeflator *= 1 + perPeriodInflation;
+    points.push({
+      years: i / n,
+      balance,
+      paid: totalPaid,
+      interest: totalInterest,
+      real: balance / realDeflator,
+    });
+
+    if (balance <= 0.005) {
+      paidOffPeriod = i;
+      // Snap final point to exactly zero for a clean curve termination.
+      const lp = points[points.length - 1];
+      lp.balance = 0;
+      lp.real = 0;
+      break;
+    }
+  }
+
+  return { points, neverPaysOff, paidOffPeriod, paidOffYears: paidOffPeriod ? paidOffPeriod / n : null };
+}
+
+// Pick years/months/days based on actual duration. `scale` converts
+// years → axis unit; `tableUnit` is the row stride in axis units.
+function pickTimeAxis(durationYears) {
+  if (durationYears > 2) {
+    return {
+      scale: 1,
+      tickLabel: (v) => `${v}y`,
+      tooltipLabel: (v) => `Year ${v.toFixed(1)}`,
+      tableHeader: 'Year',
+      tableTitle: 'Year-by-year',
+      tableRowLabel: (years) => Math.round(years).toString(),
+      tableUnit: 1,
+    };
+  }
+  if (durationYears > 2 / 12) {
+    return {
+      scale: 12,
+      tickLabel: (v) => `${v}mo`,
+      tooltipLabel: (v) => `Month ${v.toFixed(1)}`,
+      tableHeader: 'Month',
+      tableTitle: 'Month-by-month',
+      tableRowLabel: (years) => (years * 12).toFixed(1).replace(/\.0$/, ''),
+      tableUnit: 1,
+    };
+  }
+  return {
+    scale: 365,
+    tickLabel: (v) => `${v}d`,
+    tooltipLabel: (v) => `Day ${Math.round(v)}`,
+    tableHeader: 'Day',
+    tableTitle: 'Day-by-day',
+    tableRowLabel: (years) => Math.round(years * 365).toString(),
+    // ≤2 weeks: every day. Longer: weekly stride so the table doesn't explode.
+    tableUnit: durationYears <= 14 / 365 ? 1 : 7,
+  };
+}
+
+function downsamplePoints(points, max = 200) {
+  if (points.length <= max) return points;
+  const step = Math.ceil(points.length / max);
+  const out = [];
+  for (let i = 0; i < points.length; i += step) out.push(points[i]);
+  if (out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
+  return out;
+}
+
+// Pick points where years*scale crosses each multiple of tableUnit.
+function sampleForTable(points, axis) {
+  const out = [points[0]];
+  let nextTick = axis.tableUnit;
+  for (let i = 1; i < points.length; i++) {
+    const v = points[i].years * axis.scale;
+    if (v >= nextTick - 1e-6) {
+      out.push(points[i]);
+      nextTick = Math.floor(v / axis.tableUnit) * axis.tableUnit + axis.tableUnit;
+    }
+  }
+  if (out[out.length - 1] !== points[points.length - 1]) out.push(points[points.length - 1]);
+  return out;
+}
+
+function formatPayoffDuration(years) {
+  if (years > 2) return `${years.toFixed(1)} yrs`;
+  if (years > 2 / 12) return `${(years * 12).toFixed(1)} mo`;
+  if (years > 2 / 365) return `${Math.round(years * 365)} days`;
+  return `${(years * 365).toFixed(1)} days`;
+}
+
+function formatPayoffSub(years) {
+  if (years > 2) return `~${Math.round(years * 12)} months`;
+  if (years > 2 / 12) return `~${Math.round(years * 365)} days`;
+  return null;
+}
+
+// ---------- Chart ----------
+function renderChart(svg, tooltip, series, opts = {}) {
+  // series: [{ label, color, points: [{x, y}] }]
+  const W = svg.clientWidth || 600;
+  const H = svg.clientHeight || 320;
+  const padL = 60, padR = 16, padT = 14, padB = 28;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  const allX = series.flatMap(s => s.points.map(p => p.x));
+  const allY = series.flatMap(s => s.points.map(p => p.y));
+  if (allX.length === 0) {
+    svg.innerHTML = '';
+    return;
+  }
+  const xMin = Math.min(...allX);
+  const xMax = Math.max(...allX);
+  let yMin = Math.min(0, ...allY);
+  let yMax = Math.max(...allY);
+  if (yMin === yMax) yMax = yMin + 1;
+  // pad y
+  const yPad = (yMax - yMin) * 0.05;
+  yMax += yPad;
+
+  const xScale = (x) => padL + ((x - xMin) / (xMax - xMin || 1)) * innerW;
+  const yScale = (y) => padT + innerH - ((y - yMin) / (yMax - yMin || 1)) * innerH;
+
+  // Build nice y ticks
+  const yTickCount = 5;
+  const yStep = niceStep((yMax - yMin) / yTickCount);
+  const yTicks = [];
+  const yStart = Math.ceil(yMin / yStep) * yStep;
+  for (let v = yStart; v <= yMax; v += yStep) yTicks.push(v);
+
+  const xRange = Math.max(xMax - xMin, 1e-9);
+  const xStep = niceStep(xRange / 8);
+  const xTicks = [];
+  const xStart = Math.ceil(xMin / xStep) * xStep;
+  for (let v = xStart; v <= xMax + 1e-9; v += xStep) xTicks.push(+v.toFixed(6));
+
+  const xTickLabel = opts.xTickLabel || ((v) => `${v}y`);
+  const xTooltipLabel = opts.xTooltipLabel || ((v) => `Year ${(+v).toFixed(1)}`);
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+  let svgHTML = '';
+
+  // Grid
+  svgHTML += '<g class="chart-grid">';
+  for (const t of yTicks) {
+    const y = yScale(t);
+    svgHTML += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" />`;
+  }
+  svgHTML += '</g>';
+
+  // Axes labels
+  svgHTML += '<g class="chart-axis">';
+  for (const t of yTicks) {
+    const y = yScale(t);
+    svgHTML += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end">${formatTick(t)}</text>`;
+  }
+  for (const t of xTicks) {
+    const x = xScale(t);
+    svgHTML += `<text x="${x}" y="${H - 8}" text-anchor="middle">${xTickLabel(t)}</text>`;
+  }
+  svgHTML += '</g>';
+
+  // Lines
+  for (const s of series) {
+    if (s.points.length === 0) continue;
+    const d = s.points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xScale(p.x)} ${yScale(p.y)}`).join(' ');
+    if (s.area) {
+      const areaD = d + ` L ${xScale(s.points[s.points.length - 1].x)} ${yScale(0)} L ${xScale(s.points[0].x)} ${yScale(0)} Z`;
+      svgHTML += `<path class="chart-area" d="${areaD}" fill="${s.color}" />`;
+    }
+    svgHTML += `<path class="chart-line" d="${d}" stroke="${s.color}" />`;
+  }
+
+  // Hover layer
+  svgHTML += `<g class="chart-hover" data-hover style="display:none">`;
+  svgHTML += `<line x1="0" y1="${padT}" x2="0" y2="${padT + innerH}" />`;
+  for (const s of series) {
+    svgHTML += `<circle r="4" cx="0" cy="0" stroke="${s.color}" data-series="${s.label}" />`;
+  }
+  svgHTML += '</g>';
+  svgHTML += `<rect x="${padL}" y="${padT}" width="${innerW}" height="${innerH}" fill="transparent" data-capture />`;
+
+  svg.innerHTML = svgHTML;
+
+  // attach hover
+  const capture = svg.querySelector('[data-capture]');
+  const hoverGroup = svg.querySelector('[data-hover]');
+  const tooltipEl = tooltip;
+
+  capture.addEventListener('mousemove', (e) => {
+    const rect = svg.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const mouseX = (e.clientX - rect.left) * scaleX;
+    const xVal = xMin + ((mouseX - padL) / innerW) * (xMax - xMin);
+    const xRounded = Math.round(xVal);
+    // find points closest to xRounded for each series
+    const dataPoints = series.map(s => {
+      let closest = s.points[0];
+      let minDist = Math.abs(s.points[0].x - xRounded);
+      for (const p of s.points) {
+        const d = Math.abs(p.x - xRounded);
+        if (d < minDist) { minDist = d; closest = p; }
+      }
+      return { ...closest, label: s.label, color: s.color };
+    });
+    const refX = xScale(dataPoints[0].x);
+    hoverGroup.style.display = '';
+    hoverGroup.querySelector('line').setAttribute('x1', refX);
+    hoverGroup.querySelector('line').setAttribute('x2', refX);
+    const circles = hoverGroup.querySelectorAll('circle');
+    circles.forEach((c, i) => {
+      if (dataPoints[i]) {
+        c.setAttribute('cx', refX);
+        c.setAttribute('cy', yScale(dataPoints[i].y));
+        c.style.display = '';
+      } else {
+        c.style.display = 'none';
+      }
+    });
+    // tooltip
+    const tipLines = dataPoints.map(dp =>
+      `<div><span class="sw" style="display:inline-block;width:8px;height:8px;background:${dp.color};border-radius:2px;margin-right:6px"></span>${dp.label}: ${fmt.format(dp.y)}</div>`
+    ).join('');
+    tooltipEl.innerHTML = `<div class="ttl">${xTooltipLabel(dataPoints[0].x)}</div>${tipLines}`;
+    const tooltipX = (refX / W) * rect.width;
+    const tooltipY = (yScale(Math.max(...dataPoints.map(d => d.y))) / H) * rect.height;
+    tooltipEl.style.left = tooltipX + 'px';
+    tooltipEl.style.top = tooltipY + 'px';
+    tooltipEl.classList.add('show');
+  });
+  capture.addEventListener('mouseleave', () => {
+    hoverGroup.style.display = 'none';
+    tooltipEl.classList.remove('show');
+  });
+}
+
+function niceStep(raw) {
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / pow;
+  let nice;
+  if (norm < 1.5) nice = 1;
+  else if (norm < 3) nice = 2;
+  else if (norm < 7) nice = 5;
+  else nice = 10;
+  return nice * pow;
+}
+
+function formatTick(v) {
+  const abs = Math.abs(v);
+  if (abs >= 1e9) return (v / 1e9).toFixed(1) + 'B';
+  if (abs >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+  if (abs >= 1e3) return (v / 1e3).toFixed(0) + 'k';
+  return v.toFixed(0);
+}
+
+// ---------- Cards ----------
+function renderCards(container, items) {
+  container.innerHTML = items.map(it => `
+    <div class="card">
+      <div class="lbl">${it.label}</div>
+      <div class="val ${it.tone || ''}">${it.value}</div>
+      ${it.sub ? `<div class="sub">${it.sub}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+// ---------- Table ----------
+function renderInvTable(rows) {
+  const tbody = document.querySelector('#inv-table tbody');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${r.year}</td>
+      <td>${fmt.format(r.balance)}</td>
+      <td>${fmt.format(r.contributed)}</td>
+      <td>${fmt.format(r.interest)}</td>
+      <td>${fmt.format(r.real)}</td>
+    </tr>
+  `).join('');
+}
+function renderDebtTable(rows, axis) {
+  document.querySelector('#debt-table thead th:first-child').textContent = axis.tableHeader;
+  document.querySelector('#view-debt .table-head h3').textContent = axis.tableTitle;
+  const tbody = document.querySelector('#debt-table tbody');
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td>${axis.tableRowLabel(r.years)}</td>
+      <td>${fmt.format(r.balance)}</td>
+      <td>${fmt.format(r.paid)}</td>
+      <td>${fmt.format(r.interest)}</td>
+      <td>${fmt.format(r.real)}</td>
+    </tr>
+  `).join('');
+}
+
+// ---------- View state ----------
+const state = {
+  tab: 'investment',
+  invView: 'nominal',
+  debtView: 'nominal',
+  cmpView: 'nominal',
+  cmpAType: 'investment',
+  cmpBType: 'debt',
+};
+
+// ---------- Hash persistence ----------
+// Skip writes while we're applying a parsed hash to inputs, so we don't
+// re-serialize partially-applied state.
+let suppressHashWrite = false;
+let hashTimer;
+
+function scheduleHashWrite() {
+  if (suppressHashWrite) return;
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(writeHash, 150);
+}
+
+function writeHash() {
+  const p = new URLSearchParams();
+  p.set('tab', state.tab);
+  if (state.invView !== 'nominal') p.set('iv', state.invView);
+  if (state.debtView !== 'nominal') p.set('dv', state.debtView);
+  if (state.cmpView !== 'nominal') p.set('cv', state.cmpView);
+
+  // Investment
+  p.set('p', $('inv-principal').value);
+  p.set('c', $('inv-contribution').value);
+  p.set('r', $('inv-rate').value);
+  p.set('y', $('inv-years').value);
+  p.set('n', $('inv-freq').value);
+  p.set('i', $('inv-inflation').value);
+
+  // Debt
+  p.set('dp', $('debt-principal').value);
+  p.set('dpay', $('debt-payment').value);
+  p.set('dapr', $('debt-apr').value);
+  p.set('dmy', $('debt-maxyears').value);
+  p.set('dn', $('debt-freq').value);
+  p.set('di', $('debt-inflation').value);
+
+  // Compare types
+  p.set('at', state.cmpAType);
+  p.set('bt', state.cmpBType);
+
+  // Compare per-side inputs (keys depend on type, no collisions across types)
+  for (const side of ['a', 'b']) {
+    const type = side === 'a' ? state.cmpAType : state.cmpBType;
+    const prefix = `cmp-${side}`;
+    if (type === 'investment') {
+      const map = { p: 'principal', c: 'contribution', r: 'rate', y: 'years', n: 'freq', i: 'inflation' };
+      for (const [k, field] of Object.entries(map)) {
+        const el = $(`${prefix}-${field}`);
+        if (el) p.set(side + k, el.value);
+      }
+    } else {
+      const map = { p: 'principal', pay: 'payment', apr: 'apr', my: 'maxyears', n: 'freq', i: 'inflation' };
+      for (const [k, field] of Object.entries(map)) {
+        const el = $(`${prefix}-${field}`);
+        if (el) p.set(side + k, el.value);
+      }
+    }
+  }
+
+  history.replaceState(null, '', '#' + p.toString());
+}
+
+// Parses the hash; returns null if empty (nothing to apply).
+function parseHash() {
+  const raw = window.location.hash.replace(/^#/, '');
+  if (!raw) return null;
+  return new URLSearchParams(raw);
+}
+
+// Phase 1: apply state values (tab, view toggles, scenario types) and
+// the inv/debt input DOM values. Must run BEFORE renderCmpInputs so
+// scenario types are correct when compare inputs are built.
+function applyHashStatePhase1(p) {
+  const tab = p.get('tab');
+  if (tab && ['investment', 'debt', 'compare'].includes(tab)) state.tab = tab;
+  if (p.get('iv') === 'real') state.invView = 'real';
+  if (p.get('dv') === 'real') state.debtView = 'real';
+  if (p.get('cv') === 'real') state.cmpView = 'real';
+  if (p.get('at') === 'debt' || p.get('at') === 'investment') state.cmpAType = p.get('at');
+  if (p.get('bt') === 'debt' || p.get('bt') === 'investment') state.cmpBType = p.get('bt');
+
+  const setIf = (id, v) => { if (v != null) $(id).value = v; };
+  setIf('inv-principal', p.get('p'));
+  setIf('inv-contribution', p.get('c'));
+  setIf('inv-rate', p.get('r'));
+  setIf('inv-years', p.get('y'));
+  setIf('inv-freq', p.get('n'));
+  setIf('inv-inflation', p.get('i'));
+
+  setIf('debt-principal', p.get('dp'));
+  setIf('debt-payment', p.get('dpay'));
+  setIf('debt-apr', p.get('dapr'));
+  setIf('debt-maxyears', p.get('dmy'));
+  setIf('debt-freq', p.get('dn'));
+  setIf('debt-inflation', p.get('di'));
+}
+
+// Phase 2: apply compare input DOM values after renderCmpInputs has built them.
+function applyHashStatePhase2(p) {
+  const setIf = (id, v) => { const el = $(id); if (el && v != null) el.value = v; };
+  for (const side of ['a', 'b']) {
+    const type = side === 'a' ? state.cmpAType : state.cmpBType;
+    const prefix = `cmp-${side}`;
+    if (type === 'investment') {
+      setIf(`${prefix}-principal`, p.get(side + 'p'));
+      setIf(`${prefix}-contribution`, p.get(side + 'c'));
+      setIf(`${prefix}-rate`, p.get(side + 'r'));
+      setIf(`${prefix}-years`, p.get(side + 'y'));
+      setIf(`${prefix}-freq`, p.get(side + 'n'));
+      setIf(`${prefix}-inflation`, p.get(side + 'i'));
+    } else {
+      setIf(`${prefix}-principal`, p.get(side + 'p'));
+      setIf(`${prefix}-payment`, p.get(side + 'pay'));
+      setIf(`${prefix}-apr`, p.get(side + 'apr'));
+      setIf(`${prefix}-maxyears`, p.get(side + 'my'));
+      setIf(`${prefix}-freq`, p.get(side + 'n'));
+      setIf(`${prefix}-inflation`, p.get(side + 'i'));
+    }
+  }
+}
+
+// Reflect state in tab/toggle/picker button visuals + view visibility.
+function syncUiFromState() {
+  $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === `view-${state.tab}`));
+  const setToggle = (sel, val) => {
+    const group = document.querySelector(`[data-toggle="${sel}"]`);
+    if (!group) return;
+    group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+  };
+  setToggle('inv-view', state.invView);
+  setToggle('debt-view', state.debtView);
+  setToggle('cmp-view', state.cmpView);
+  const setPick = (side, val) => {
+    const group = document.querySelector(`[data-pick="${side}"]`);
+    if (!group) return;
+    group.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.val === val));
+  };
+  setPick('a', state.cmpAType);
+  setPick('b', state.cmpBType);
+}
+
+// ---------- Investment update ----------
+function readInv() {
+  return {
+    principal: +$('inv-principal').value || 0,
+    contribution: +$('inv-contribution').value || 0,
+    rate: +$('inv-rate').value || 0,
+    years: +$('inv-years').value || 1,
+    freq: +$('inv-freq').value || 12,
+    inflation: +$('inv-inflation').value || 0,
+  };
+}
+function updateInvestment() {
+  const inputs = readInv();
+  const rows = simulateInvestment(inputs);
+  const last = rows[rows.length - 1];
+
+  renderCards($('inv-cards'), [
+    { label: 'Final balance', value: fmt.format(last.balance), tone: 'pos' },
+    { label: 'Total contributed', value: fmt.format(last.contributed) },
+    { label: 'Total interest', value: fmt.format(last.interest), tone: 'pos' },
+    { label: 'Real (today’s $)', value: fmt.format(last.real), sub: `@ ${inputs.inflation}% inflation` },
+  ]);
+
+  const useReal = state.invView === 'real';
+  const series = [
+    {
+      label: useReal ? 'Real balance' : 'Balance',
+      color: 'var(--accent)',
+      area: true,
+      points: rows.map(r => ({ x: r.year, y: useReal ? r.real : r.balance })),
+    },
+    {
+      label: 'Contributions',
+      color: '#a1a1aa',
+      points: rows.map(r => ({ x: r.year, y: r.contributed + inputs.principal })),
+    },
+  ];
+  renderChart($('inv-chart'), $('inv-tooltip'), series);
+  renderInvTable(rows);
+  scheduleHashWrite();
+}
+
+// ---------- Debt update ----------
+function readDebt() {
+  return {
+    principal: +$('debt-principal').value || 0,
+    payment: +$('debt-payment').value || 0,
+    apr: +$('debt-apr').value || 0,
+    freq: +$('debt-freq').value || 12,
+    inflation: +$('debt-inflation').value || 0,
+    maxYears: +$('debt-maxyears').value || 30,
+  };
+}
+function updateDebt() {
+  const inputs = readDebt();
+  const result = simulateDebt(inputs);
+  const points = result.points;
+  const last = points[points.length - 1];
+
+  const warn = $('debt-warn');
+  if (result.neverPaysOff) {
+    warn.innerHTML = `<div class="warn err">Payment of ${fmt.format(inputs.payment)} is too low to cover interest at ${inputs.apr}% APR — balance will grow forever.</div>`;
+  } else if (!result.paidOffPeriod && last.balance > 0) {
+    warn.innerHTML = `<div class="warn">Loan is not paid off within ${inputs.maxYears} years. Increase years or monthly payment to see full payoff.</div>`;
+  } else {
+    warn.innerHTML = '';
+  }
+
+  const payoffYears = result.paidOffYears;
+  renderCards($('debt-cards'), [
+    {
+      label: 'Time to payoff',
+      value: payoffYears ? formatPayoffDuration(payoffYears) : '—',
+      sub: payoffYears ? formatPayoffSub(payoffYears) : 'not paid off',
+    },
+    { label: 'Total paid', value: fmt.format(last.paid) },
+    { label: 'Total interest', value: fmt.format(last.interest), tone: 'neg' },
+    { label: 'Remaining', value: fmt.format(last.balance) },
+  ]);
+
+  const axis = pickTimeAxis(last.years);
+  const useReal = state.debtView === 'real';
+  const chartPoints = downsamplePoints(points);
+  const series = [
+    {
+      label: useReal ? 'Real balance' : 'Balance',
+      color: 'var(--neg)',
+      area: true,
+      points: chartPoints.map(p => ({ x: p.years * axis.scale, y: useReal ? p.real : p.balance })),
+    },
+    {
+      label: 'Interest',
+      color: '#a1a1aa',
+      points: chartPoints.map(p => ({ x: p.years * axis.scale, y: p.interest })),
+    },
+  ];
+  renderChart($('debt-chart'), $('debt-tooltip'), series, {
+    xTickLabel: axis.tickLabel,
+    xTooltipLabel: axis.tooltipLabel,
+  });
+  renderDebtTable(sampleForTable(points, axis), axis);
+  scheduleHashWrite();
+}
+
+// ---------- Compare view ----------
+const cmpInvDefaults = { principal: 10000, contribution: 500, rate: 7, years: 30, freq: 12, inflation: 2.5 };
+const cmpDebtDefaults = { principal: 25000, payment: 500, apr: 6.5, maxYears: 30, freq: 12, inflation: 2.5 };
+
+function renderCmpInputs(side) {
+  const type = side === 'a' ? state.cmpAType : state.cmpBType;
+  const container = $(`cmp-${side}-inputs`);
+  const prefix = `cmp-${side}`;
+  if (type === 'investment') {
+    container.innerHTML = `
+      <div class="field"><label>Starting balance</label><input type="number" id="${prefix}-principal" value="${cmpInvDefaults.principal}" min="0" step="100" /></div>
+      <div class="field"><label>Monthly contribution</label><input type="number" id="${prefix}-contribution" value="${cmpInvDefaults.contribution}" min="0" step="50" /></div>
+      <div class="field-row">
+        <div class="field"><label>Annual rate %</label><input type="number" id="${prefix}-rate" value="${cmpInvDefaults.rate}" min="0" step="0.1" /></div>
+        <div class="field"><label>Years</label><input type="number" id="${prefix}-years" value="${cmpInvDefaults.years}" min="1" max="100" step="1" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Compounding</label>
+          <select id="${prefix}-freq">
+            <option value="1">Annually</option>
+            <option value="4">Quarterly</option>
+            <option value="12" selected>Monthly</option>
+            <option value="365">Daily</option>
+          </select>
+        </div>
+        <div class="field"><label>Inflation %</label><input type="number" id="${prefix}-inflation" value="${cmpInvDefaults.inflation}" min="0" step="0.1" /></div>
+      </div>
+    `;
+  } else {
+    container.innerHTML = `
+      <div class="field"><label>Starting balance</label><input type="number" id="${prefix}-principal" value="${cmpDebtDefaults.principal}" min="0" step="100" /></div>
+      <div class="field"><label>Monthly payment</label><input type="number" id="${prefix}-payment" value="${cmpDebtDefaults.payment}" min="0" step="25" /></div>
+      <div class="field-row">
+        <div class="field"><label>APR %</label><input type="number" id="${prefix}-apr" value="${cmpDebtDefaults.apr}" min="0" step="0.1" /></div>
+        <div class="field"><label>Max years</label><input type="number" id="${prefix}-maxyears" value="${cmpDebtDefaults.maxYears}" min="1" max="100" step="1" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Compounding</label>
+          <select id="${prefix}-freq">
+            <option value="1">Annually</option>
+            <option value="4">Quarterly</option>
+            <option value="12" selected>Monthly</option>
+            <option value="365">Daily</option>
+          </select>
+        </div>
+        <div class="field"><label>Inflation %</label><input type="number" id="${prefix}-inflation" value="${cmpDebtDefaults.inflation}" min="0" step="0.1" /></div>
+      </div>
+    `;
+  }
+  container.querySelectorAll('input, select').forEach(el => el.addEventListener('input', updateCompare));
+}
+
+function readCmp(side) {
+  const type = side === 'a' ? state.cmpAType : state.cmpBType;
+  const prefix = `cmp-${side}`;
+  if (type === 'investment') {
+    return {
+      type,
+      principal: +$(`${prefix}-principal`).value || 0,
+      contribution: +$(`${prefix}-contribution`).value || 0,
+      rate: +$(`${prefix}-rate`).value || 0,
+      years: +$(`${prefix}-years`).value || 1,
+      freq: +$(`${prefix}-freq`).value || 12,
+      inflation: +$(`${prefix}-inflation`).value || 0,
+    };
+  } else {
+    return {
+      type,
+      principal: +$(`${prefix}-principal`).value || 0,
+      payment: +$(`${prefix}-payment`).value || 0,
+      apr: +$(`${prefix}-apr`).value || 0,
+      freq: +$(`${prefix}-freq`).value || 12,
+      inflation: +$(`${prefix}-inflation`).value || 0,
+      maxYears: +$(`${prefix}-maxyears`).value || 30,
+    };
+  }
+}
+
+function updateCompare() {
+  const a = readCmp('a');
+  const b = readCmp('b');
+  const useReal = state.cmpView === 'real';
+
+  const simSide = (inputs) => {
+    if (inputs.type === 'investment') {
+      const rows = simulateInvestment(inputs);
+      const last = rows[rows.length - 1];
+      return {
+        rows,
+        last,
+        summary: [
+          { label: 'Final balance', value: fmt.format(last.balance), tone: 'pos' },
+          { label: 'Contributed', value: fmt.format(last.contributed) },
+          { label: 'Interest', value: fmt.format(last.interest), tone: 'pos' },
+          { label: 'Real (today’s $)', value: fmt.format(last.real) },
+        ],
+        chartPoints: rows.map(r => ({ x: r.year, y: useReal ? r.real : r.balance })),
+      };
+    } else {
+      const result = simulateDebt(inputs);
+      const points = downsamplePoints(result.points);
+      const last = result.points[result.points.length - 1];
+      return {
+        last,
+        summary: [
+          { label: 'Time to payoff', value: result.paidOffYears ? formatPayoffDuration(result.paidOffYears) : '—' },
+          { label: 'Total paid', value: fmt.format(last.paid) },
+          { label: 'Total interest', value: fmt.format(last.interest), tone: 'neg' },
+          { label: 'Remaining', value: fmt.format(last.balance) },
+        ],
+        chartPoints: points.map(p => ({ x: p.years, y: useReal ? p.real : p.balance })),
+      };
+    }
+  };
+
+  const aRes = simSide(a);
+  const bRes = simSide(b);
+
+  renderCards($('cmp-a-cards'), aRes.summary);
+  renderCards($('cmp-b-cards'), bRes.summary);
+
+  renderChart($('cmp-chart'), $('cmp-tooltip'), [
+    { label: 'Scenario A', color: 'var(--a)', points: aRes.chartPoints },
+    { label: 'Scenario B', color: 'var(--b)', points: bRes.chartPoints },
+  ]);
+  scheduleHashWrite();
+}
+
+// ---------- Tabs ----------
+function switchTab(name) {
+  state.tab = name;
+  $$('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+  // re-render the active view so chart picks up correct dimensions
+  if (name === 'investment') updateInvestment();
+  else if (name === 'debt') updateDebt();
+  else updateCompare();
+}
+
+// ---------- Wire up ----------
+function init() {
+  // Phase 1: parse hash, apply state + non-compare DOM values BEFORE rendering compare inputs.
+  const hashParams = parseHash();
+  suppressHashWrite = true;
+  if (hashParams) applyHashStatePhase1(hashParams);
+
+  // Tabs
+  $$('#tabs button').forEach(b => {
+    b.addEventListener('click', () => switchTab(b.dataset.tab));
+  });
+
+  // Toggle buttons (nominal/real)
+  $$('[data-toggle]').forEach(group => {
+    const key = group.dataset.toggle; // inv-view, debt-view, cmp-view
+    const stateKey = key === 'inv-view' ? 'invView' : key === 'debt-view' ? 'debtView' : 'cmpView';
+    group.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        state[stateKey] = b.dataset.val;
+        group.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+        if (key === 'inv-view') updateInvestment();
+        else if (key === 'debt-view') updateDebt();
+        else updateCompare();
+      });
+    });
+  });
+
+  // Compare scenario type pickers
+  $$('[data-pick]').forEach(group => {
+    const side = group.dataset.pick;
+    group.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        if (side === 'a') state.cmpAType = b.dataset.val;
+        else state.cmpBType = b.dataset.val;
+        group.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+        renderCmpInputs(side);
+        updateCompare();
+      });
+    });
+  });
+
+  // Investment inputs
+  ['inv-principal', 'inv-contribution', 'inv-rate', 'inv-years', 'inv-freq', 'inv-inflation']
+    .forEach(id => $(id).addEventListener('input', updateInvestment));
+
+  // Debt inputs
+  ['debt-principal', 'debt-payment', 'debt-apr', 'debt-maxyears', 'debt-freq', 'debt-inflation']
+    .forEach(id => $(id).addEventListener('input', updateDebt));
+
+  // Initial compare inputs (uses state.cmpAType/cmpBType already set from hash above)
+  renderCmpInputs('a');
+  renderCmpInputs('b');
+
+  // Phase 2: now that compare inputs exist, apply their DOM values from hash.
+  if (hashParams) applyHashStatePhase2(hashParams);
+
+  // Reflect state in tab/toggle/picker visuals + view visibility
+  syncUiFromState();
+
+  // Initial render (hash writes still suppressed)
+  updateInvestment();
+  updateDebt();
+  updateCompare();
+
+  // Re-enable hash writes and do a single write so URL reflects current state
+  // (covers first-load case where hash was empty).
+  suppressHashWrite = false;
+  writeHash();
+
+  // Re-render charts on resize for correct SVG width
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (state.tab === 'investment') updateInvestment();
+      else if (state.tab === 'debt') updateDebt();
+      else updateCompare();
+    }, 150);
+  });
+}
+
+init();
+
+// Register service worker for offline support (no-op on file:// or http://
+// non-localhost since browsers refuse to register SWs without a secure context).
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
